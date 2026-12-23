@@ -23,11 +23,19 @@ button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
 canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 30px rgba(60,50,30,.12)}
 </style>
+<style>
+@font-face{font-family:"Ma Shan Zheng";src:url("fonts/MaShanZheng-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Zhi Mang Xing";src:url("fonts/ZhiMangXing-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Long Cang";src:url("fonts/LongCang-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Liu Jian Mao Cao";src:url("fonts/LiuJianMaoCao-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"ZCOOL KuaiLe";src:url("fonts/ZCOOLKuaiLe-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"ZCOOL XiaoWei";src:url("fonts/ZCOOLXiaoWei-Regular.woff2") format("woff2");font-display:swap}
+</style>
 </head>
 <body>
 <header>
 <h1>handwrite-tool · 手写稿生成</h1>
-<p>单文件、离线、零安装。文字只在本机渲染，不上传。字体自备或用系统字体，本工具不打包任何字体文件。</p>
+<p>单文件、离线、零安装。文字只在本机渲染，不上传。内置六款 OFL 开源中文手写字体，打开就能选；也可上传自备字体。</p>
 </header>
 <main>
 <section class="panel">
@@ -35,12 +43,14 @@ canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);borde
 <textarea id="text">把文字变成手写稿。
 每一笔都带一点随机扰动，
 像真人写的一样，不完全整齐。</textarea>
-<label>字体（系统字体，或上传自备字体）</label>
+<label>字体（内置开源手写体，或上传自备字体）</label>
 <select id="fontSel">
-<option value='"Ma Shan Zheng","STKaiti","KaiTi",cursive'>马善政体 / 楷体（系统）</option>
-<option value='"Zhi Mang Xing","STKaiti","KaiTi",cursive'>之芒行书 / 楷体（系统）</option>
-<option value='"Long Cang","STKaiti","KaiTi",cursive'>龙藏体 / 楷体（系统）</option>
-<option value='"Caveat","Segoe Script",cursive'>Caveat / 英文手写（系统）</option>
+<option value='"Ma Shan Zheng",cursive'>马善政体（内置）</option>
+<option value='"Zhi Mang Xing",cursive'>之芒行书（内置）</option>
+<option value='"Long Cang",cursive'>龙藏体（内置）</option>
+<option value='"Liu Jian Mao Cao",cursive'>刘建毛草（内置）</option>
+<option value='"ZCOOL KuaiLe",cursive'>站酷快乐体（内置）</option>
+<option value='"ZCOOL XiaoWei",cursive'>站酷小薇（内置）</option>
 <option value='"STKaiti","KaiTi",serif'>楷体（系统）</option>
 </select>
 <label>上传自备字体文件（.ttf / .otf / .woff2，仅本地使用）</label>
@@ -60,7 +70,7 @@ canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);borde
 <button class="primary" id="dlPng">导出 PNG</button>
 <button class="primary" id="dlPdf">导出 PDF</button>
 </div>
-<p class="note">字体授权：本工具不包含、不分发任何字体。系统字体按其自身授权使用；上传的字体请确认你有权使用。推荐开源手写字体见 README（马善政体、之芒行书、龙藏体、Caveat 均为 OFL 授权，可从 Google Fonts 获取后上传）。</p>
+<p class="note">字体授权：内置六款均为 SIL OFL 1.1 开源字体（马善政体、之芒行书、龙藏体、刘建毛草、站酷快乐体、站酷小薇），许可证原文在 licenses/ 目录。上传的自备字体请确认你有权使用。</p>
 </section>
 <section><canvas id="cv" width="1240" height="1754"></canvas></section>
 </main>
@@ -136,6 +146,7 @@ $("fontFile").onchange=async e=>{
 $("fontSel").onchange=()=>{customFont=null;render()};
 for(const id of["text","paper","ink","size","jitter","seed"])$(id).addEventListener("input",render);
 render();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>render());
 </script>
 </body>
 </html>

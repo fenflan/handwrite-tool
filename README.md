@@ -67,3 +67,21 @@ Open `index.html`, type, tweak size/jitter/seed, export PNG/PDF.
 ## License
 
 MIT. Fonts are not included and keep their own licenses.
+
+## Bundled fonts / 内置字体
+
+Six Chinese handwriting fonts are bundled in `fonts/` (woff2, lazy-loaded —
+the browser downloads only the one you pick, ~0.9–3.3 MB each, ~14 MB total).
+All are SIL OFL 1.1; license texts in `licenses/`, sources at Google Fonts:
+
+| Font | File | Size |
+|---|---|---|
+| 马善政体 Ma Shan Zheng | MaShanZheng-Regular.woff2 | 3.25 MB |
+| 龙藏体 Long Cang | LongCang-Regular.woff2 | 2.95 MB |
+| 站酷小薇 ZCOOL XiaoWei | ZCOOLXiaoWei-Regular.woff2 | 2.63 MB |
+| 刘建毛草 Liu Jian Mao Cao | LiuJianMaoCao-Regular.woff2 | 2.34 MB |
+| 之芒行书 Zhi Mang Xing | ZhiMangXing-Regular.woff2 | 2.30 MB |
+| 站酷快乐体 ZCOOL KuaiLe | ZCOOLKuaiLe-Regular.woff2 | 0.87 MB |
+
+Each covers the GB2312 set (6,763 Han characters). You can still upload your
+own font file; it is loaded locally and never uploaded anywhere.
