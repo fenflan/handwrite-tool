@@ -128,11 +128,12 @@ $("dlPdf").onclick=()=>{
   add(`3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im 4 0 R>>>>/Contents 5 0 R>>endobj\n`);
   off.push(pdf.length);
   pdf+=`4 0 obj<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${bin.length}>>stream\n`;
-  const head=pdf,tail=`\nendstream endobj\n5 0 obj<</Length 44>>stream\nq ${pw} 0 0 ${ph} 0 0 cm /Im Do Q\nendstream endobj\n`;
+  const content=`q ${pw} 0 0 ${ph} 0 0 cm /Im Do Q\n`;
+  const head=pdf,tail=`\nendstream endobj\n5 0 obj<</Length ${content.length}>>stream\n${content}endstream endobj\n`;
   let xref="xref\n0 6\n0000000000 65535 f \n";
-  const offs=[...off];offs.push(head.length+bin.length+tail.indexOf("5 0 obj")+1);
+  const offs=[...off];offs.push(head.length+bin.length+tail.indexOf("5 0 obj"));
   for(let i=0;i<5;i++)xref+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
-  const full=head+bin+tail+"trailer<</Size 6/Root 1 0 R>>\nstartxref\n"+(head.length+bin.length+tail.length)+"\n%%EOF";
+  const full=head+bin+tail+xref+"trailer<</Size 6/Root 1 0 R>>\nstartxref\n"+(head.length+bin.length+tail.length)+"\n%%EOF\n";
   const bytes=new Uint8Array(full.length);for(let i=0;i<full.length;i++)bytes[i]=full.charCodeAt(i)&0xff;
   download(new Blob([bytes],{type:"application/pdf"}),"handwrite.pdf");
 };
