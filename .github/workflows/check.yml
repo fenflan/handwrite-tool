@@ -1,0 +1,9 @@
+name: check
+on: [push, pull_request]
+jobs:
+  consistency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: README / LICENSE / fonts consistency
+        run: python3 tools/check_repo.py

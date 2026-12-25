@@ -1,14 +1,20 @@
 # handwrite-tool · 手写稿生成
 
-Single-file, offline, zero-install tool that turns typed text into a
-handwritten-looking page. Open `index.html` in any browser — no server,
-no build, no upload. Your text never leaves the machine.
+Offline, zero-install tool that turns typed text into a handwritten-looking
+page. Open `index.html` in any browser — no server, no build, no upload.
+Your text never leaves the machine. Six open-licensed Chinese handwriting
+fonts are bundled in `fonts/` (see below); you can also use a system font
+or upload your own font file.
 
-单文件、离线、零安装：浏览器打开 `index.html` 即可把文字变成手写稿。
-文字只在本机渲染，不上传。
+离线、零安装：浏览器打开 `index.html` 即可把文字变成手写稿，不需要服务器
+和构建，文字只在本机渲染、不上传。仓库内置六款开源授权中文手写字体
+（见下），也可改用系统字体或上传自备字体文件。
 
 ## Features / 功能
 
+- Six bundled SIL OFL 1.1 Chinese handwriting fonts, lazy-loaded — the
+  browser downloads only the one you pick （内置六款 OFL 中文手写体，
+  按需加载，只下载选中的那款）
 - Per-character random jitter — rotation, baseline drift, size and ink
   density vary per glyph, seeded so the same seed reproduces the same page
   （逐字随机扰动：旋转、基线漂移、大小、墨色浓度；种子可复现）
@@ -18,70 +24,74 @@ no build, no upload. Your text never leaves the machine.
 - Bring your own font file (.ttf/.otf/.woff2), loaded locally via FontFace
   （自备字体文件，本地加载）
 
-## Fonts & licensing / 字体与授权
+## Bundled fonts & licensing / 内置字体与授权
 
-**This repo ships no font files.** It uses system fonts by name, or a font
-file you supply yourself. Only use fonts you have the right to use.
+Six Chinese handwriting fonts are bundled in `fonts/` (woff2, ~0.9–3.3 MB
+each, ~14 MB total). All six are licensed under the SIL Open Font License
+1.1; the full license text for each font is in `licenses/`, and the fonts
+come from Google Fonts. Each covers the full GB2312 set (6,763 Han
+characters).
 
-**本仓库不打包任何字体文件。** 工具按名字调用系统字体，或加载你自备的
-字体文件；请确认你对所用字体拥有使用权。
+仓库在 `fonts/` 内置六款中文手写字体（woff2，每款约 0.9–3.3 MB，
+合计约 14 MB）。六款均为 SIL OFL 1.1 授权，每款的许可证原文在
+`licenses/` 目录，字体源自 Google Fonts；每款均覆盖 GB2312 全部
+6,763 个汉字。
 
-Recommended open-licensed handwriting fonts (SIL OFL 1.1, free to use and
-redistribute), downloadable from Google Fonts, then upload in the tool:
+| Font | File | Size | License text |
+|---|---|---|---|
+| 马善政体 Ma Shan Zheng | MaShanZheng-Regular.woff2 | 3.25 MB | licenses/OFL-mashanzheng.txt |
+| 龙藏体 Long Cang | LongCang-Regular.woff2 | 2.95 MB | licenses/OFL-longcang.txt |
+| 站酷小薇 ZCOOL XiaoWei | ZCOOLXiaoWei-Regular.woff2 | 2.63 MB | licenses/OFL-zcoolxiaowei.txt |
+| 刘建毛草 Liu Jian Mao Cao | LiuJianMaoCao-Regular.woff2 | 2.34 MB | licenses/OFL-liujianmaocao.txt |
+| 之芒行书 Zhi Mang Xing | ZhiMangXing-Regular.woff2 | 2.30 MB | licenses/OFL-zhimangxing.txt |
+| 站酷快乐体 ZCOOL KuaiLe | ZCOOLKuaiLe-Regular.woff2 | 0.87 MB | licenses/OFL-zcoolkuaile.txt |
 
-推荐的开源授权手写字体（SIL OFL 1.1，可自由使用与再分发），
-从 Google Fonts 下载后在工具里上传：
+The bundled fonts are **not** covered by this project's MIT license — they
+keep their own OFL 1.1 terms (see `licenses/`). If you redistribute this
+repo, keep the font files together with their license texts.
 
-- 马善政体 Ma Shan Zheng — Chinese brush handwriting
-- 之芒行书 Zhi Mang Xing — Chinese running script
-- 龙藏体 Long Cang — Chinese handwriting
-- Caveat — Latin handwriting
+内置字体**不**适用本项目的 MIT 许可证，仍按各自的 OFL 1.1 条款授权
+（见 `licenses/`）；再分发本仓库时请保留字体文件及其许可证原文。
 
 Note: many popular Chinese "student handwriting" fonts circulating online
 have unclear or personal-use-only licenses. This project deliberately does
-not bundle them; if you have a licensed copy, upload it yourself.
+not bundle those; if you have a licensed copy, upload it yourself in the
+tool — it is loaded locally and never uploaded anywhere. Only use fonts
+you have the right to use.
 
 注意：网上流传的很多中文「学生手写体」授权不明或仅限个人使用，
-本项目不打包这类字体；你有合法副本可自行上传使用。
+本项目不打包这类字体；你有合法副本可在工具里自行上传，文件只在本地
+加载、不上传。请确认你对所用自备字体拥有使用权。
 
 ## How it differs / 与同类工具的区别
 
 | | handwrite-tool | Panache | PenMimic |
 |---|---|---|---|
-| Form | single HTML file | desktop app (Rust/Flutter) | Python library |
+| Form | single HTML file + bundled fonts | desktop app (Rust/Flutter) | Python library |
 | Install | none, open in browser | download per platform | pip + OpenCV |
-| Fonts | BYO / system, none bundled | built-in | your own scanned letters |
-| License | MIT | AGPL-3.0 | MIT |
+| Fonts | six bundled OFL fonts + BYO / system | built-in | your own scanned letters |
+| License | MIT (code); fonts OFL 1.1 | AGPL-3.0 | MIT |
 | Scope | text → page, CJK-first | text/LaTeX/tables/circuits, MCP | Latin letters from template photos |
 
 Panache is far more powerful (equations, tables, paper photos, MCP);
 PenMimic clones *your own* Latin handwriting from a scanned template.
-handwrite-tool is the lightweight end: one file, works offline anywhere,
-CJK ballpoint-style pages in seconds.
+handwrite-tool is the lightweight end: open one page, works offline
+anywhere, CJK ballpoint-style pages in seconds.
 
 ## Usage / 用法
 
-Open `index.html`, type, tweak size/jitter/seed, export PNG/PDF.
-打开 `index.html`，输入文字，调字号/扰动/种子，导出即可。
+Open `index.html`, pick a bundled font (or upload your own), type, tweak
+size/jitter/seed, export PNG/PDF.
+打开 `index.html`，选一款内置字体（或上传自备字体），输入文字，
+调字号/扰动/种子，导出即可。
+
+Keep `index.html` next to the `fonts/` folder so the bundled fonts load;
+without it, the system-font and upload options still work.
+请保持 `index.html` 与 `fonts/` 目录同级，内置字体才能加载；
+没有 `fonts/` 时系统字体与上传自备字体仍可使用。
 
 ## License
 
-MIT. Fonts are not included and keep their own licenses.
-
-## Bundled fonts / 内置字体
-
-Six Chinese handwriting fonts are bundled in `fonts/` (woff2, lazy-loaded —
-the browser downloads only the one you pick, ~0.9–3.3 MB each, ~14 MB total).
-All are SIL OFL 1.1; license texts in `licenses/`, sources at Google Fonts:
-
-| Font | File | Size |
-|---|---|---|
-| 马善政体 Ma Shan Zheng | MaShanZheng-Regular.woff2 | 3.25 MB |
-| 龙藏体 Long Cang | LongCang-Regular.woff2 | 2.95 MB |
-| 站酷小薇 ZCOOL XiaoWei | ZCOOLXiaoWei-Regular.woff2 | 2.63 MB |
-| 刘建毛草 Liu Jian Mao Cao | LiuJianMaoCao-Regular.woff2 | 2.34 MB |
-| 之芒行书 Zhi Mang Xing | ZhiMangXing-Regular.woff2 | 2.30 MB |
-| 站酷快乐体 ZCOOL KuaiLe | ZCOOLKuaiLe-Regular.woff2 | 0.87 MB |
-
-Each covers the GB2312 set (6,763 Han characters). You can still upload your
-own font file; it is loaded locally and never uploaded anywhere.
+Code and documentation: MIT (see `LICENSE`). The six bundled fonts in
+`fonts/` are SIL OFL 1.1, with license texts in `licenses/` — they are
+not covered by the MIT license.
