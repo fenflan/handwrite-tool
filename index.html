@@ -70,6 +70,7 @@ canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);borde
 <button class="primary" id="dlPng">导出 PNG</button>
 <button class="primary" id="dlPdf">导出 PDF</button>
 </div>
+<p class="note" id="fontStatus" role="status" aria-live="polite" hidden></p>
 <p class="note">字体授权：内置六款均为 SIL OFL 1.1 开源字体（马善政体、之芒行书、龙藏体、刘建毛草、站酷快乐体、站酷小薇），许可证原文在 licenses/ 目录。上传的自备字体请确认你有权使用。</p>
 </section>
 <section><canvas id="cv" width="1240" height="1754"></canvas></section>
@@ -78,6 +79,28 @@ canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);borde
 "use strict";
 const $=id=>document.getElementById(id);
 let customFont=null;
+let fontLoadToken=0;
+function currentFamily(){return customFont?`"${customFont}"`:$("fontSel").value}
+function setFontStatus(msg){const el=$("fontStatus");el.textContent=msg;el.hidden=!msg}
+// Canvas fillText does not wait for @font-face files: a bundled font picked
+// for the first time is still downloading at first paint, so the page would
+// stay in the fallback font until the next keystroke. Render immediately,
+// then load the picked face explicitly and render again once it arrives.
+// The token drops stale completions when the user switches fonts quickly.
+async function renderWithFontLoad(){
+  render();
+  if(!document.fonts||!document.fonts.load)return;
+  const first=currentFamily().match(/"([^"]+)"|([^,]+)/);
+  const family=first?`"${(first[1]||first[2]).trim()}"`:null;
+  if(!family)return;
+  const token=++fontLoadToken;
+  try{
+    await document.fonts.load(`${+$("size").value}px ${family}`,$("text").value.slice(0,200)||"手写");
+    if(token===fontLoadToken)render();
+  }catch(e){
+    if(token===fontLoadToken)setFontStatus("字体加载失败，已用系统字体显示。请确认 fonts/ 目录与 index.html 同级。");
+  }
+}
 // seeded RNG (mulberry32) so a seed reproduces the same handwriting
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function render(){
@@ -94,7 +117,7 @@ function render(){
       for(let x=margin-30;x<=W-margin+30;x+=lineH){ctx.beginPath();ctx.moveTo(x,top-size*1.2);ctx.lineTo(x,H-margin/2);ctx.stroke()}
     }
   }
-  const family=customFont?`"${customFont}"`:$("fontSel").value;
+  const family=currentFamily();
   ctx.fillStyle=$("ink").value;ctx.textBaseline="alphabetic";
   let x=margin,y=top;
   for(const ch of $("text").value){
@@ -141,13 +164,18 @@ $("reroll").onclick=()=>{$("seed").value=Math.floor(Math.random()*1e9);render()}
 $("fontFile").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   const name="UserFont"+Date.now();
-  const face=new FontFace(name,await f.arrayBuffer());
-  await face.load();document.fonts.add(face);customFont=name;render();
+  try{
+    const face=new FontFace(name,await f.arrayBuffer());
+    await face.load();document.fonts.add(face);customFont=name;setFontStatus("");render();
+  }catch(err){
+    // Keep the previous font and clear the input so the same file can be retried.
+    e.target.value="";
+    setFontStatus("自备字体加载失败，仍使用之前的字体。请确认文件是有效的 .ttf / .otf / .woff / .woff2 字体。");
+  }
 };
-$("fontSel").onchange=()=>{customFont=null;render()};
+$("fontSel").onchange=()=>{customFont=null;setFontStatus("");renderWithFontLoad()};
 for(const id of["text","paper","ink","size","jitter","seed"])$(id).addEventListener("input",render);
-render();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>render());
+renderWithFontLoad();
 </script>
 </body>
 </html>

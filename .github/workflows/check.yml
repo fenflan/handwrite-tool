@@ -7,3 +7,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: README / LICENSE / fonts consistency
         run: python3 tools/check_repo.py
+      - name: index.html font-loading behaviour
+        run: node tools/test_index.mjs

@@ -90,6 +90,15 @@ without it, the system-font and upload options still work.
 请保持 `index.html` 与 `fonts/` 目录同级，内置字体才能加载；
 没有 `fonts/` 时系统字体与上传自备字体仍可使用。
 
+## Development / 开发校验
+
+Zero-dependency checks (also run in CI):
+
+```sh
+python3 tools/check_repo.py   # README / LICENSE / fonts / licenses consistency
+node tools/test_index.mjs     # font loading, upload failure, seeded jitter
+```
+
 ## License
 
 Code and documentation: MIT (see `LICENSE`). The six bundled fonts in

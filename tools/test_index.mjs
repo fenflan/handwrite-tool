@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+// Zero-dependency tests for the inline script in index.html.
+// Mocks the DOM/canvas/FontFace surface the script touches and checks the
+// font-loading path: a bundled font picked for the first time is still
+// downloading at first paint, so the page must re-render once it arrives
+// instead of staying in the fallback font. Run: node tools/test_index.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const html = readFileSync(join(root, "index.html"), "utf8");
+const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+
+const ctx = {
+  fillRectCalls: 0,
+  fontsUsed: [],
+  translates: [],
+  set font(v) { this.fontsUsed.push(v); },
+  get font() { return this.fontsUsed.at(-1); },
+  fillRect() { this.fillRectCalls++; },
+  beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+  measureText() { return { width: 20 }; },
+  save() {}, restore() {}, rotate() {}, scale() {}, fillText() {},
+  translate(x, y) { this.translates.push([x, y]); },
+};
+
+function element(value = "") {
+  return {
+    value, textContent: "", hidden: false, files: [], listeners: {},
+    addEventListener(type, fn) { this.listeners[type] = fn; },
+    click() {},
+  };
+}
+
+const els = {
+  text: element("手写测试。\n第二行"),
+  fontSel: element('"Ma Shan Zheng",cursive'),
+  fontFile: element(),
+  paper: element("lines"),
+  ink: element("#23304d"),
+  size: element("34"),
+  jitter: element("1"),
+  seed: element("42"),
+  sizeVal: element(), jitterVal: element(),
+  reroll: element(), dlPng: element(), dlPdf: element(),
+  fontStatus: element(),
+  cv: { width: 1240, height: 1754, getContext: () => ctx },
+};
+els.fontStatus.hidden = true;
+
+// document.fonts.load returns promises the test resolves/rejects by hand.
+const loadCalls = [];
+const fontsAdded = [];
+class FakeFontFace {
+  static shouldFail = false;
+  constructor(name) { this.name = name; }
+  async load() { if (FakeFontFace.shouldFail) throw new Error("bad font"); }
+}
+const document = {
+  getElementById: (id) => els[id],
+  createElement: () => element(),
+  fonts: {
+    load(font, text) {
+      return new Promise((resolve, reject) =>
+        loadCalls.push({ font, text, resolve, reject }));
+    },
+    add(face) { fontsAdded.push(face); },
+  },
+};
+
+vm.runInNewContext(script, {
+  document, FontFace: FakeFontFace, console, setTimeout,
+  URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} },
+  Blob: class {}, atob: (s) => Buffer.from(s, "base64").toString("binary"),
+});
+const tick = async () => { for (let i = 0; i < 5; i++) await new Promise(setImmediate); };
+
+// 1. Initial paint renders immediately, then re-renders when the bundled
+//    font finishes loading.
+assert.equal(loadCalls.length, 1);
+assert.equal(loadCalls[0].font, '34px "Ma Shan Zheng"');
+assert.ok(loadCalls[0].text.includes("手写"));
+assert.equal(ctx.fillRectCalls, 1);
+loadCalls[0].resolve([]);
+await tick();
+assert.equal(ctx.fillRectCalls, 2, "re-render after initial font load");
+
+// 2. Switching to a not-yet-loaded bundled font loads it and re-renders.
+els.fontSel.value = '"Long Cang",cursive';
+els.fontSel.onchange();
+assert.equal(loadCalls.length, 2);
+assert.equal(loadCalls[1].font, '34px "Long Cang"');
+const before = ctx.fillRectCalls;
+loadCalls[1].resolve([]);
+await tick();
+assert.equal(ctx.fillRectCalls, before + 1, "re-render after font switch load");
+
+// 3. A stale load finishing after a newer switch must not re-render.
+els.fontSel.value = '"Zhi Mang Xing",cursive';
+els.fontSel.onchange();
+els.fontSel.value = '"ZCOOL KuaiLe",cursive';
+els.fontSel.onchange();
+loadCalls.at(-1).resolve([]); // newest (KuaiLe) finishes first
+await tick();
+const afterNewest = ctx.fillRectCalls;
+loadCalls.at(-2).resolve([]); // stale (Zhi Mang Xing) finishes late
+await tick();
+assert.equal(ctx.fillRectCalls, afterNewest, "stale font load does not re-render");
+
+// 4. A bundled font that fails to load (e.g. fonts/ moved away) tells the user.
+els.fontSel.value = '"Liu Jian Mao Cao",cursive';
+els.fontSel.onchange();
+loadCalls.at(-1).reject(new Error("404"));
+await tick();
+assert.equal(els.fontStatus.hidden, false);
+assert.ok(els.fontStatus.textContent.includes("fonts/"));
+
+// 5. An invalid uploaded font keeps the previous font, reports the failure,
+//    and clears the input so the same file can be retried.
+FakeFontFace.shouldFail = true;
+els.fontFile.value = "C:\\fakepath\\bad.ttf";
+els.fontFile.files = [{ arrayBuffer: async () => new ArrayBuffer(4) }];
+await els.fontFile.onchange({ target: els.fontFile });
+assert.equal(els.fontStatus.hidden, false);
+assert.ok(els.fontStatus.textContent.includes("加载失败"));
+assert.equal(els.fontFile.value, "");
+assert.equal(fontsAdded.length, 0);
+els.text.listeners.input(); // force a render
+assert.ok(ctx.font.includes("Liu Jian Mao Cao"), "previous font still in use");
+
+// 6. A valid uploaded font is registered, applied, and clears the status.
+FakeFontFace.shouldFail = false;
+els.fontFile.files = [{ arrayBuffer: async () => new ArrayBuffer(4) }];
+await els.fontFile.onchange({ target: els.fontFile });
+assert.equal(fontsAdded.length, 1);
+assert.equal(els.fontStatus.hidden, true);
+assert.ok(ctx.font.includes("UserFont"), "uploaded font applied");
+
+// 7. Same seed reproduces the same jitter (README claim).
+ctx.translates = [];
+els.text.listeners.input();
+const firstRun = [...ctx.translates];
+ctx.translates = [];
+els.text.listeners.input();
+assert.deepEqual(ctx.translates, firstRun, "seeded jitter is reproducible");
+
+console.log("OK: font loading, upload failure handling, seeded jitter");
