@@ -47,9 +47,11 @@ const els = {
   sizeVal: element(), jitterVal: element(),
   reroll: element(), dlPng: element(), dlPdf: element(),
   fontStatus: element(),
+  pageStatus: element(),
   cv: { width: 1240, height: 1754, getContext: () => ctx },
 };
 els.fontStatus.hidden = true;
+els.pageStatus.hidden = true;
 
 // document.fonts.load returns promises the test resolves/rejects by hand.
 const loadCalls = [];
@@ -147,4 +149,14 @@ ctx.translates = [];
 els.text.listeners.input();
 assert.deepEqual(ctx.translates, firstRun, "seeded jitter is reproducible");
 
-console.log("OK: font loading, upload failure handling, seeded jitter");
+// 8. Text longer than one page must say so: the overflow used to be cut
+// silently, so the exported PNG/PDF was missing the tail with no warning.
+els.text.value = "字".repeat(3000);
+els.text.listeners.input();
+assert.equal(els.pageStatus.hidden, false, "overflow warning shown");
+assert.ok(els.pageStatus.textContent.includes("超出"));
+els.text.value = "短文本";
+els.text.listeners.input();
+assert.equal(els.pageStatus.hidden, true, "warning clears when text fits");
+
+console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning");

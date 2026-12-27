@@ -71,6 +71,7 @@ canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);borde
 <button class="primary" id="dlPdf">导出 PDF</button>
 </div>
 <p class="note" id="fontStatus" role="status" aria-live="polite" hidden></p>
+<p class="note" id="pageStatus" role="status" aria-live="polite" hidden></p>
 <p class="note">字体授权：内置六款均为 SIL OFL 1.1 开源字体（马善政体、之芒行书、龙藏体、刘建毛草、站酷快乐体、站酷小薇），许可证原文在 licenses/ 目录。上传的自备字体请确认你有权使用。</p>
 </section>
 <section><canvas id="cv" width="1240" height="1754"></canvas></section>
@@ -80,6 +81,7 @@ canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);borde
 const $=id=>document.getElementById(id);
 let customFont=null;
 let fontLoadToken=0;
+let pageOverflowShown=false;
 function currentFamily(){return customFont?`"${customFont}"`:$("fontSel").value}
 function setFontStatus(msg){const el=$("fontStatus");el.textContent=msg;el.hidden=!msg}
 // Canvas fillText does not wait for @font-face files: a bundled font picked
@@ -119,14 +121,21 @@ function render(){
   }
   const family=currentFamily();
   ctx.fillStyle=$("ink").value;ctx.textBaseline="alphabetic";
-  let x=margin,y=top;
-  for(const ch of $("text").value){
+  let x=margin,y=top,truncated=false;
+  const chars=[...$("text").value];
+  for(let i=0;i<chars.length;i++){
+    const ch=chars[i];
     if(ch==="\n"){x=margin;y+=lineH;continue}
-    const w=ctx.measureText(ch).width||size;
     ctx.font=`${size}px ${family}`;
     const cw=/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch)?size*1.02:ctx.measureText(ch).width;
     if(x+cw>W-margin){x=margin;y+=lineH}
-    if(y>H-margin/2)break;
+    if(y>H-margin/2){
+      // One fixed A4 page: anything past here is not drawn and not in
+      // the PNG/PDF export. Say so instead of silently dropping the
+      // tail (trailing blank lines alone do not count as overflow).
+      truncated=/\S/.test(chars.slice(i).join(""));
+      break;
+    }
     if(ch!==" "){
       ctx.save();
       ctx.translate(x+cw/2,y+(rand()-0.5)*size*0.14*jit);
@@ -137,6 +146,13 @@ function render(){
       ctx.restore();
     }
     x+=cw+(rand()-0.5)*size*0.08*jit;
+  }
+  // Update only on change so aria-live does not re-announce per keystroke.
+  if(truncated!==pageOverflowShown){
+    pageOverflowShown=truncated;
+    const el=$("pageStatus");
+    el.textContent=truncated?"文字超出单页范围，超出部分不会显示，也不会出现在导出的 PNG/PDF 里。请删减文字或调小字号。":"";
+    el.hidden=!truncated;
   }
 }
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}

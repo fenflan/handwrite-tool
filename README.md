@@ -21,6 +21,9 @@ or upload your own font file.
 - Paper styles: ruled / grid / plain; ink colors incl. blue-black ballpoint
   （横线 / 方格 / 白纸；蓝黑圆珠笔等墨色）
 - Export PNG or PDF, zero dependencies （导出 PNG / PDF，零依赖）
+- Single A4 page: text that overflows the page is flagged in the UI
+  instead of being silently cut from the export
+  （单页 A4：文字超出页面会明确提示，不会静默截断导出）
 - Bring your own font file (.ttf/.otf/.woff2), loaded locally via FontFace
   （自备字体文件，本地加载）
 
