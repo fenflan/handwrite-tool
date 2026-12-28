@@ -16,8 +16,11 @@ or upload your own font file.
   browser downloads only the one you pick （内置六款 OFL 中文手写体，
   按需加载，只下载选中的那款）
 - Per-character random jitter — rotation, baseline drift, size and ink
-  density vary per glyph, seeded so the same seed reproduces the same page
-  （逐字随机扰动：旋转、基线漂移、大小、墨色浓度；种子可复现）
+  density vary per glyph, seeded so the same seed reproduces the same page;
+  text is split into grapheme clusters, so combining accents and emoji
+  sequences are jittered whole, never torn apart
+  （逐字随机扰动：旋转、基线漂移、大小、墨色浓度；种子可复现；按字素簇
+  切分，组合音标与 emoji 序列整体扰动、不拆散）
 - Paper styles: ruled / grid / plain; ink colors incl. blue-black ballpoint
   （横线 / 方格 / 白纸；蓝黑圆珠笔等墨色）
 - Export PNG or PDF, zero dependencies （导出 PNG / PDF，零依赖）

@@ -23,7 +23,9 @@ const ctx = {
   fillRect() { this.fillRectCalls++; },
   beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
   measureText() { return { width: 20 }; },
-  save() {}, restore() {}, rotate() {}, scale() {}, fillText() {},
+  drawn: [],
+  save() {}, restore() {}, rotate() {}, scale() {},
+  fillText(text) { this.drawn.push(text); },
   translate(x, y) { this.translates.push([x, y]); },
 };
 
@@ -159,4 +161,20 @@ els.text.value = "短文本";
 els.text.listeners.input();
 assert.equal(els.pageStatus.hidden, true, "warning clears when text fits");
 
-console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning");
+// 9. Grapheme clusters stay in one piece: splitting by code point tore
+//    combining accents, ZWJ emoji and flags apart, and per-fragment
+//    jitter then scattered the pieces across the page.
+ctx.drawn = [];
+els.text.value = "e\u0301👨‍👩‍👧🇨🇳";
+els.text.listeners.input();
+assert.deepEqual(ctx.drawn, ["e\u0301", "👨‍👩‍👧", "🇨🇳"],
+  "combining/ZWJ/flag clusters drawn whole");
+// A CRLF pair is one cluster and one line break, not a stray glyph.
+ctx.drawn = [];
+ctx.translates = [];
+els.text.value = "甲\r\n乙";
+els.text.listeners.input();
+assert.deepEqual(ctx.drawn, ["甲", "乙"], "CRLF not drawn as a glyph");
+assert.ok(ctx.translates[1][1] > ctx.translates[0][1], "CRLF breaks the line");
+
+console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters");
