@@ -177,4 +177,39 @@ els.text.listeners.input();
 assert.deepEqual(ctx.drawn, ["甲", "乙"], "CRLF not drawn as a glyph");
 assert.ok(ctx.translates[1][1] > ctx.translates[0][1], "CRLF breaks the line");
 
-console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters");
+// 10. Pasted-text whitespace: a tab must indent to a tab stop and the
+//     Unicode line/paragraph separators must break the line. The layout
+//     loop used to pass all three to fillText as glyphs, so indentation
+//     collapsed and U+2028/U+2029 never started a new line.
+ctx.drawn = [];
+ctx.translates = [];
+els.text.value = "甲\t乙";
+els.text.listeners.input();
+assert.deepEqual(ctx.drawn, ["甲", "乙"], "tab not drawn as a glyph");
+assert.ok(ctx.translates[1][0] - ctx.translates[0][0] > 51,
+  "tab advances 乙 to the next tab stop, past one character width");
+ctx.drawn = [];
+ctx.translates = [];
+els.text.value = "\t甲";
+els.text.listeners.input();
+assert.deepEqual(ctx.drawn, ["甲"]);
+assert.ok(ctx.translates[0][0] > 160, "leading tab indents the first character");
+// A tab whose next stop falls past the right margin wraps to a new line.
+ctx.drawn = [];
+ctx.translates = [];
+els.text.value = "字".repeat(29) + "\t乙";
+els.text.listeners.input();
+assert.equal(ctx.drawn.at(-1), "乙");
+assert.ok(ctx.translates.at(-1)[1] > ctx.translates[0][1],
+  "tab past the right margin wraps");
+for (const sep of ["\u2028", "\u2029"]) {
+  ctx.drawn = [];
+  ctx.translates = [];
+  els.text.value = `甲${sep}乙`;
+  els.text.listeners.input();
+  assert.deepEqual(ctx.drawn, ["甲", "乙"], "line separator not drawn as a glyph");
+  assert.ok(ctx.translates[1][1] > ctx.translates[0][1],
+    "Unicode line/paragraph separator breaks the line");
+}
+
+console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters, tab/line-separator whitespace");

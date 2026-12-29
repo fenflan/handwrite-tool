@@ -136,7 +136,19 @@ function render(){
   for(let i=0;i<chars.length;i++){
     const ch=chars[i];
     // A CRLF pair is one grapheme cluster; treat it as one line break.
-    if(ch==="\n"||ch==="\r"||ch==="\r\n"){x=margin;y+=lineH;continue}
+    // U+2028/U+2029 (common in text copied from PDFs and web pages) are
+    // line breaks too, not glyphs for fillText to draw.
+    if(ch==="\n"||ch==="\r"||ch==="\r\n"||ch==="\u2028"||ch==="\u2029"){x=margin;y+=lineH;continue}
+    if(ch==="\t"){
+      // Indent to the next tab stop (every two full-width characters)
+      // instead of drawing the tab as a glyph with font-dependent width.
+      // A stop past the right margin wraps to the next line; overflow
+      // past the page is still reported by the next drawn character.
+      const tabW=size*2.04;
+      const next=margin+(Math.floor((x-margin)/tabW)+1)*tabW;
+      if(next>W-margin){x=margin;y+=lineH}else x=next;
+      continue;
+    }
     ctx.font=`${size}px ${family}`;
     const cw=/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch)?size*1.02:ctx.measureText(ch).width;
     if(x+cw>W-margin){x=margin;y+=lineH}

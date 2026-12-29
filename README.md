@@ -18,9 +18,12 @@ or upload your own font file.
 - Per-character random jitter — rotation, baseline drift, size and ink
   density vary per glyph, seeded so the same seed reproduces the same page;
   text is split into grapheme clusters, so combining accents and emoji
-  sequences are jittered whole, never torn apart
+  sequences are jittered whole, never torn apart; tabs indent to tab
+  stops and Unicode line/paragraph separators break lines, so pasted
+  text keeps its layout
   （逐字随机扰动：旋转、基线漂移、大小、墨色浓度；种子可复现；按字素簇
-  切分，组合音标与 emoji 序列整体扰动、不拆散）
+  切分，组合音标与 emoji 序列整体扰动、不拆散；制表符按制表位缩进、
+  Unicode 行/段分隔符断行，粘贴文本不丢排版）
 - Paper styles: ruled / grid / plain; ink colors incl. blue-black ballpoint
   （横线 / 方格 / 白纸；蓝黑圆珠笔等墨色）
 - Export PNG or PDF, zero dependencies （导出 PNG / PDF，零依赖）
