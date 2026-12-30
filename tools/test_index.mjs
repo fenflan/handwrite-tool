@@ -212,4 +212,33 @@ for (const sep of ["\u2028", "\u2029"]) {
     "Unicode line/paragraph separator breaks the line");
 }
 
-console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters, tab/line-separator whitespace");
+// 11. Closing punctuation must not start a line (CJK kinsoku): when a line
+//     fills up right before 。， the punctuation hangs past the right
+//     margin on the same line instead of being stranded at the start of
+//     the next one. Ordinary characters still wrap as before, and a run
+//     of punctuation cannot hang its way off the page.
+els.jitter.value = "0"; // deterministic advances for exact line-fill counts
+ctx.drawn = [];
+ctx.translates = [];
+els.text.value = "字".repeat(29) + "。乙";
+els.text.listeners.input();
+assert.deepEqual(ctx.drawn.at(-2), "。");
+assert.equal(ctx.translates.at(-2)[1], ctx.translates[0][1],
+  "。 hangs on the full line instead of starting the next");
+assert.ok(ctx.translates.at(-1)[1] > ctx.translates[0][1],
+  "the character after the hung punctuation still wraps");
+ctx.drawn = [];
+ctx.translates = [];
+els.text.value = "字".repeat(29) + "乙";
+els.text.listeners.input();
+assert.ok(ctx.translates.at(-1)[1] > ctx.translates[0][1],
+  "ordinary characters still wrap at the margin");
+ctx.drawn = [];
+ctx.translates = [];
+els.text.value = "字".repeat(29) + "。。。。。。乙";
+els.text.listeners.input();
+assert.equal(ctx.drawn.length, 36, "all punctuation still drawn");
+assert.ok(Math.max(...ctx.translates.map(([x]) => x)) < 1200,
+  "hanging punctuation stays on the page");
+
+console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters, tab/line-separator whitespace, line-start punctuation");
