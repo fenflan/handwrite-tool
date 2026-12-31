@@ -117,6 +117,14 @@ function graphemes(text){
 // fills up right before one of these, it hangs past the right margin on
 // the same line instead of being stranded at the next line's start.
 const NO_LINE_START=/[、。，．；：？！､｡｣）〕］｝〉》」』】〗〙〟’”%‰℃°…·・,.;:?!)\]}]/;
+// The mirror rule: opening punctuation must never END a line either. When
+// a line fills up right after an opening bracket/quote, the bracket wraps
+// with the character it opens instead of being stranded at the line end.
+const NO_LINE_END=/[（〔［｛〈《「『【〖〘〚｢‘“([{]/;
+function charWidth(ctx,ch,size,family){
+  ctx.font=`${size}px ${family}`;
+  return /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch)?size*1.02:ctx.measureText(ch).width;
+}
 // seeded RNG (mulberry32) so a seed reproduces the same handwriting
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function render(){
@@ -153,8 +161,22 @@ function render(){
       if(next>W-margin){x=margin;y+=lineH}else x=next;
       continue;
     }
-    ctx.font=`${size}px ${family}`;
-    const cw=/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch)?size*1.02:ctx.measureText(ch).width;
+    const cw=charWidth(ctx,ch,size,family);
+    // At the start of a run of opening punctuation, look ahead: if the
+    // run plus the character it opens (skipping spaces) cannot fit on
+    // this line but fits on a fresh one, wrap the whole run now. A
+    // following closing punctuation can hang instead, so it needs no
+    // wrap; end of text / a line break after the run needs none either.
+    if(NO_LINE_END.test(ch)&&x>margin&&!(i>0&&NO_LINE_END.test(chars[i-1]))){
+      let j=i,runW=0;
+      while(j<chars.length&&NO_LINE_END.test(chars[j])){runW+=charWidth(ctx,chars[j],size,family);j++}
+      while(chars[j]===" "){runW+=charWidth(ctx,chars[j],size,family);j++}
+      const next=chars[j];
+      if(next&&!NO_LINE_START.test(next)&&!/[ \t\r\n\u2028\u2029]/.test(next)){
+        const nextW=charWidth(ctx,next,size,family);
+        if(x+runW+nextW>W-margin&&margin+runW+nextW<=W-margin){x=margin;y+=lineH}
+      }
+    }
     // Hang closing punctuation past the margin (bounded so a run of it
     // cannot walk off the page); everything else wraps as usual.
     const hang=NO_LINE_START.test(ch)&&x>margin&&x+cw<=W-margin/2;

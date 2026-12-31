@@ -241,4 +241,34 @@ assert.equal(ctx.drawn.length, 36, "all punctuation still drawn");
 assert.ok(Math.max(...ctx.translates.map(([x]) => x)) < 1200,
   "hanging punctuation stays on the page");
 
-console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters, tab/line-separator whitespace, line-start punctuation");
+// 12. Opening punctuation must not end a line (the mirror kinsoku rule):
+//     when a line fills up right after （, the bracket used to be stranded
+//     at the line end with the character it opens on the next line. The
+//     whole run of opening punctuation wraps with that character; cases
+//     that need no wrap (fits, hangs, line break next) stay put.
+function layout(text) {
+  ctx.drawn = [];
+  ctx.translates = [];
+  els.text.value = text;
+  els.text.listeners.input();
+  return ctx.translates;
+}
+let ys = layout("字".repeat(28) + "（乙").map(([, y]) => y);
+assert.equal(ys.at(-2), ys.at(-1), "（ wraps with 乙");
+assert.ok(ys.at(-1) > ys[0], "（ and 乙 land on the next line");
+ys = layout("字".repeat(27) + "「（乙").map(([, y]) => y);
+assert.ok(ys.at(-3) === ys.at(-2) && ys.at(-2) === ys.at(-1) && ys.at(-1) > ys[0],
+  "a run of opening punctuation wraps together");
+ys = layout("字".repeat(28) + "「（乙").map(([, y]) => y);
+assert.ok(ys.at(-3) === ys.at(-2) && ys.at(-2) === ys.at(-1) && ys.at(-1) > ys[0],
+  "run wraps even when its first bracket alone would fit");
+ys = layout("字".repeat(27) + "（乙").map(([, y]) => y);
+assert.equal(ys.at(-1), ys[0], "opening punctuation that fits with its character stays");
+ys = layout("字".repeat(28) + "（）乙").map(([, y]) => y);
+assert.ok(ys.at(-3) === ys[0] && ys.at(-2) === ys[0] && ys.at(-1) > ys[0],
+  "（） pair stays and hangs instead of wrapping");
+ys = layout("字".repeat(28) + "（\n乙").map(([, y]) => y);
+assert.ok(ys.at(-2) === ys[0] && ys.at(-1) > ys[0],
+  "opening punctuation before an explicit line break is not moved");
+
+console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters, tab/line-separator whitespace, line-start punctuation, line-end opening punctuation");
