@@ -271,4 +271,38 @@ ys = layout("字".repeat(28) + "（\n乙").map(([, y]) => y);
 assert.ok(ys.at(-2) === ys[0] && ys.at(-1) > ys[0],
   "opening punctuation before an explicit line break is not moved");
 
-console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters, tab/line-separator whitespace, line-start punctuation, line-end opening punctuation");
+// 13. Latin/digit words wrap whole instead of tearing at the margin
+//     ("hel|lo"), and a space swallowed by an automatic wrap must not
+//     indent the new line. CJK text still breaks per glyph, words longer
+//     than a full line still break, and explicit paragraph indent after
+//     a line break is preserved.
+let pts = layout("字".repeat(28) + " hello");
+assert.ok(pts.slice(-5).every(([, y]) => y === pts.at(-1)[1] && y > pts[0][1]),
+  "hello wraps whole to the next line");
+pts = layout("字".repeat(25) + " hello");
+assert.equal(pts.at(-1)[1], pts[0][1], "a word that fits stays on the line");
+for (const word of ["don't", "well-known", "2027"]) {
+  pts = layout("字".repeat(28) + " " + word);
+  assert.ok(pts.slice(-word.length).every(([, y]) => y === pts.at(-1)[1] && y > pts[0][1]),
+    `${word} wraps whole`);
+}
+pts = layout("字".repeat(27) + "（hello");
+assert.ok(pts.slice(-6).every(([, y]) => y === pts.at(-1)[1] && y > pts[0][1]),
+  "opening bracket wraps with the whole word it opens");
+pts = layout("a".repeat(60));
+assert.equal(ctx.drawn.length, 60, "overlong word still fully drawn");
+assert.ok(pts.at(-1)[1] > pts[0][1], "overlong word breaks across lines");
+pts = layout("字".repeat(28) + "乙丙");
+assert.ok(pts.at(-2)[1] === pts[0][1] && pts.at(-1)[1] > pts[0][1],
+  "CJK characters still break per glyph");
+pts = layout("字".repeat(29) + " 乙");
+assert.equal(pts.at(-1)[0], pts[0][0],
+  "space at the wrap point does not indent the new line");
+pts = layout("字".repeat(29) + "   乙");
+assert.equal(pts.at(-1)[0], pts[0][0],
+  "a run of spaces at the wrap point does not indent the new line");
+pts = layout("甲\n  乙");
+assert.ok(pts.at(-1)[0] > pts[0][0],
+  "explicit indent after a line break is preserved");
+
+console.log("OK: font loading, upload failure handling, seeded jitter, page overflow warning, grapheme clusters, tab/line-separator whitespace, line-start punctuation, line-end opening punctuation, whole-word wrap");

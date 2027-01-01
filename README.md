@@ -22,11 +22,13 @@ or upload your own font file.
   stops and Unicode line/paragraph separators break lines, so pasted
   text keeps its layout; closing punctuation never starts a line — it
   hangs past the margin, CJK kinsoku style — and opening punctuation
-  never ends one, wrapping with the character it opens
+  never ends one, wrapping with the character it opens; Latin/digit
+  words wrap whole instead of tearing at the margin
   （逐字随机扰动：旋转、基线漂移、大小、墨色浓度；种子可复现；按字素簇
   切分，组合音标与 emoji 序列整体扰动、不拆散；制表符按制表位缩进、
   Unicode 行/段分隔符断行，粘贴文本不丢排版；闭合标点不落行首，
-  按中文禁则悬挂在行尾；开标点不落行尾，随所引文字一起换行）
+  按中文禁则悬挂在行尾；开标点不落行尾，随所引文字一起换行；
+  英文/数字词整词换行、不在行尾拆词）
 - Paper styles: ruled / grid / plain; ink colors incl. blue-black ballpoint
   （横线 / 方格 / 白纸；蓝黑圆珠笔等墨色）
 - Export PNG or PDF, zero dependencies （导出 PNG / PDF，零依赖）
