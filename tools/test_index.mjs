@@ -281,7 +281,7 @@ assert.ok(pts.slice(-5).every(([, y]) => y === pts.at(-1)[1] && y > pts[0][1]),
   "hello wraps whole to the next line");
 pts = layout("字".repeat(25) + " hello");
 assert.equal(pts.at(-1)[1], pts[0][1], "a word that fits stays on the line");
-for (const word of ["don't", "well-known", "2027"]) {
+for (const word of ["don't", "well-known", "2027", "3.14", "1,000"]) {
   pts = layout("字".repeat(28) + " " + word);
   assert.ok(pts.slice(-word.length).every(([, y]) => y === pts.at(-1)[1] && y > pts[0][1]),
     `${word} wraps whole`);

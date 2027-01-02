@@ -128,17 +128,25 @@ function charWidth(ctx,ch,size,family){
 // CJK characters may break between any two glyphs, but a Latin/digit word
 // must not be torn in half at the margin ("hel|lo"): the whole word wraps
 // to the next line. CJK ideographs/kana/hangul stay breakable per glyph.
-// Internal apostrophes/hyphens belong to the word ("don't", "well-known").
+// Internal apostrophes/hyphens belong to the word ("don't", "well-known"),
+// and so do decimal/thousands separators between digits ("3.14", "1,000"):
+// without that, the fraction wraps alone and the integer part is stranded
+// at the line end with its dot.
 const BREAKABLE_CJK=/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]/;
 function isWordChar(ch){return /^[\p{L}\p{N}]/u.test(ch)&&!BREAKABLE_CJK.test(ch)}
+function isDigit(ch){return /^\p{Nd}$/u.test(ch)}
+function isWordJoiner(chars,j){
+  const c=chars[j];
+  if((c==="'"||c==="’"||c==="-")&&isWordChar(chars[j-1]||"")&&isWordChar(chars[j+1]||""))return true;
+  return (c==="."||c===","||c==="．"||c==="，")&&
+    isDigit(chars[j-1]||"")&&isDigit(chars[j+1]||"");
+}
 function wordRunWidth(ctx,chars,i,size,family){
   let j=i,w=0;
   while(j<chars.length){
     const c=chars[j];
     if(isWordChar(c)){w+=charWidth(ctx,c,size,family);j++}
-    else if((c==="'"||c==="’"||c==="-")&&j>i&&isWordChar(chars[j+1]||"")){
-      w+=charWidth(ctx,c,size,family);j++;
-    }
+    else if(j>i&&isWordJoiner(chars,j)){w+=charWidth(ctx,c,size,family);j++}
     else break;
   }
   return w;
@@ -209,7 +217,7 @@ function render(){
     // the bracket lookahead above, so it is not wrapped away from it.
     const prev=chars[i-1]||"";
     const atWordStart=isWordChar(ch)&&!isWordChar(prev)&&
-      !((prev==="'"||prev==="’"||prev==="-")&&isWordChar(chars[i-2]||""));
+      !(i>0&&isWordJoiner(chars,i-1));
     if(atWordStart&&x>margin&&!NO_LINE_END.test(prev)&&
        !(prev===" "&&NO_LINE_END.test(chars[i-2]||""))){
       const runW=wordRunWidth(ctx,chars,i,size,family);
